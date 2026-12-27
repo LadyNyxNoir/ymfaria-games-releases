@@ -1,0 +1,52 @@
+name: My Little Pony 1.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mlp-10.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_REPO: LadyNyxNoir/ymfaria-games-releases
+    steps:
+      - name: Fetch single-file patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GH_REPO/contents/my-little-pony/START.html?ref=$GITHUB_SHA" --jq .content | base64 -d > START.html
+          echo "41674293ad33753976c8a031106b11769d7fed74936d100ad9fc5a94fe1c2d74  START.html" | sha256sum -c
+      - name: Package one offline tool
+        run: |
+          python3 - <<'PY'
+          import zipfile, hashlib
+          name = 'YMFARIA-MLP-CZ-1.0-beta.zip'
+          with zipfile.ZipFile(name,'w') as archive:
+              archive.writestr(zipfile.ZipInfo('START.html',(2026,12,27,0,0,0)),open('START.html','rb').read())
+          with zipfile.ZipFile(name) as archive:
+              assert archive.namelist()==['START.html'] and archive.testzip() is None
+          print(hashlib.sha256(open(name,'rb').read()).hexdigest())
+          PY
+          echo "1ebabd6be3b4e32c0972cc612a50ab26ebd46525a2bc72ce948cd78357e627c7  YMFARIA-MLP-CZ-1.0-beta.zip" | sha256sum -c
+      - name: Release My Little Pony
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'END'
+          **[⬇ Stáhnout češtinu pro My Little Pony (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/mlp-v1.0-beta/YMFARIA-MLP-CZ-1.0-beta.zip)**
+
+          **My Little Pony – A Maretime Bay Adventure** · Dobrodružství v Maretime Bay
+
+          České texty s diakritikou pro podporovanou verzi na Windows. Hlasy zůstávají anglické.
+
+          1. Vypni hru a rozbal ZIP mimo hru. Otevři **START.html** v Chrome nebo Edge.
+          2. Zálohuj oba soubory podle návodu v nástroji a vyber složku **MLP_Data → StreamingAssets → aa**.
+          3. Ulož výsledek do prázdné složky mimo hru. Z vytvořené složky aa přenes oba soubory na odpovídající místa ve hře.
+          4. Nech jazyk English. V menu hledej HRÁT a NASTAVENÍ. Pro návrat vrať oba originály ze zálohy.
+
+          Neoficiální fanouškovská beta. Výstup odpovídá české předloze. Úplný průchod hrou zatím nebyl ověřen.
+          END
+          gh release create mlp-v1.0-beta YMFARIA-MLP-CZ-1.0-beta.zip --target "$GITHUB_SHA" --prerelease --title "My Little Pony · Dobrodružství v Maretime Bay · Čeština 1.0 beta" --notes-file notes.md
