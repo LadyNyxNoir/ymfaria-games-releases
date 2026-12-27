@@ -4,9 +4,11 @@ Neoficiální české překlady pro hráče na Windows. Ke každé úpravě pot�
 
 ## Ke stažení · 0.1.0 beta
 
-**[Stáhnout YMFARIA.html s oběma češtinami](https://github.com/LadyNyxNoir/ymfaria-games-releases/raw/refs/heads/main/YMFARIA.html)**
+**[Stáhnout obě češtiny v jednom ZIPu](https://github.com/LadyNyxNoir/ymfaria-games-releases/archive/refs/tags/v0.1.0-beta.zip)**
 
-Ulož soubor, otevři ho dvojklikem a u své hry klikni na **Uložit ZIP**. Pokud použiješ GitHub Download ZIP, nejdřív rozbal archiv a otevři YMFARIA.html uvnitř.
+1. Na stažený ZIP klikni pravým tlačítkem a vyber **Extrahovat vše**.
+2. V rozbalené složce otevři dvojklikem **YMFARIA.html** v Chrome nebo Edge.
+3. U vybrané hry klikni na **Uložit ZIP** a rozbal balíček hry podle návodu níže.
 
 | Hra | Obsah | První krok |
 | --- | --- | --- |
