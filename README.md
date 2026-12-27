@@ -1,19 +1,24 @@
-# YMFARIA Games · Češtiny pro PC
+# 🟣 YMFARIA Games · Češtiny pro PC
 
-Neoficiální české překlady pro hráče na Windows. Ke každé úpravě potřebuješ vlastní instalaci hry. Nástroje pracují offline v aktuálním Chrome nebo Edge. Vytvářejí nové kopie a do hry samy nic nezapisují.
+Stáhni si jen ZIP ke své hře. Rozbal ho mimo složku hry. Před instalací vypni hru a zálohuj původní soubory.
 
-## Ke stažení · 0.1.0 beta
+## Mortal Kombat Komplete Edition
 
-**[Stáhnout obě češtiny v jednom ZIPu](https://github.com/LadyNyxNoir/ymfaria-games-releases/archive/refs/tags/v0.1.0-beta.zip)**
+**[⬇ Stáhnout češtinu pro Mortal Kombat 9 (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/v0.1.1-beta/YMFARIA-MK9-CZ-0.1.1-beta.zip)**
 
-1. Na stažený ZIP klikni pravým tlačítkem a vyber **Extrahovat vše**.
-2. V rozbalené složce otevři dvojklikem **YMFARIA.html** v Chrome nebo Edge.
-3. U vybrané hry klikni na **Uložit ZIP** a rozbal balíček hry podle návodu níže.
+Otevři **START.html** a vyber původní anglický soubor `DiscContentPC\Localization\Coalesced.eng`. Čeština bez diakritiky zahrnuje menu, příběhové titulky a výzvy.
 
-| Hra | Obsah | První krok |
-| --- | --- | --- |
-| Mortal Kombat Komplete Edition (MK9) | Menu, příběhové titulky, výzvy a další texty bez diakritiky | Otevři START.html |
-| Tomb Raider Underworld | Příběhové titulky, doplněk a rekapitulace. Menu a PDA jen u instalací s českou tabulkou | Přečti START.txt |
+## Tomb Raider Underworld
+
+**[⬇ Stáhnout češtinu pro Tomb Raider Underworld (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/v0.1.1-beta/YMFARIA-TRU-CZ-0.1.1-beta.zip)**
+
+Začni souborem **START.txt**. Připrav si archivy `bigfile.000` až `bigfile.003`. Balíček upravuje titulky a rekapitulaci. Menu a PDA vyžadují českou tabulku ve hře.
+
+---
+
+**0.1.1 beta** · Každá hra má vlastní balíček. Nástroje mají nový fialový, černý a stříbrný vzhled. Obsah překladů se nezměnil.
+
+Neoficiální fanouškovské úpravy pro podporované PC verze. Použij aktuální Chrome nebo Edge. Ponech angličtinu a zapni titulky. Kompletní průchod hrami zatím nebyl ověřen.
 
 ## Instalace a návrat k originálu
 
@@ -22,8 +27,4 @@ Neoficiální české překlady pro hráče na Windows. Ke každé úpravě pot�
 3. Pokud nesouhlasí verze nebo kontrola selže, nic nenahrazuj. Po dokončení zachovej přesné názvy souborů, ve hře ponech angličtinu a zapni titulky.
 4. Pro návrat k původní verzi vypni hru a vrať celou sadu ze zálohy.
 
-**Stav testování** · U MK9 jsme ověřily shodu rozbalených dat s českou předlohou. U Underworld jsme otestovaly jednotlivé operace se vzorky. Kompletní průchod oběma hrami zatím ověřený není. Zvuk zůstává původní.
-
-[Hlásit chybu](https://github.com/LadyNyxNoir/ymfaria-games-releases/issues) · Připiš název hry, verzi balíčku, kapitolu a popis problému. Nepřikládej herní soubory ani soukromé údaje.
-
-Fanouškovský projekt YMFARIA Games bez spojení s vydavateli her.
+[Hlásit chybu](https://github.com/LadyNyxNoir/ymfaria-games-releases/issues) · Uveď hru, verzi češtiny a popis problému. Nepřikládej herní soubory ani soukromé údaje.
