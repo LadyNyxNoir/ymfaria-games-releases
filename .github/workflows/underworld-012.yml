@@ -1,0 +1,51 @@
+name: Underworld 0.1.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/underworld-012.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_REPO: LadyNyxNoir/ymfaria-games-releases
+    steps:
+      - name: Fetch single-file patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GH_REPO/contents/underworld/START.html?ref=$GITHUB_SHA" --jq .content | base64 -d > START.html
+          echo "61f88a03cc54507032f4f88687342536f456e9591fdbbb6511b9db7ef507dff4  START.html" | sha256sum -c
+      - name: Package one offline tool
+        run: |
+          python3 - <<'PY'
+          import zipfile, hashlib
+          name = 'YMFARIA-TRU-CZ-0.1.2-beta.zip'
+          with zipfile.ZipFile(name,'w') as archive:
+              archive.writestr(zipfile.ZipInfo('START.html',(2026,12,27,0,0,0)),open('START.html','rb').read())
+          with zipfile.ZipFile(name) as archive:
+              assert archive.namelist()==['START.html'] and archive.testzip() is None
+          print(hashlib.sha256(open(name,'rb').read()).hexdigest())
+          PY
+          echo "ed48ff16bf2fd247994acf885c706b3e1c05c3542fc36511681577cf58692e5d  YMFARIA-TRU-CZ-0.1.2-beta.zip" | sha256sum -c
+      - name: Release Tomb Raider Underworld
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'END'
+          **[⬇ Stáhnout češtinu pro Tomb Raider Underworld (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/v0.1.2-beta/YMFARIA-TRU-CZ-0.1.2-beta.zip)**
+
+          Všechny úpravy jsou teď v jediném souboru **START.html**. Předchozí čtyři nástroje už nepotřebuješ.
+
+          1. Vypni hru a zálohuj původní archivy mimo hru. Pokud už máš češtinu, použij původní anglické archivy ze zálohy.
+          2. Rozbal ZIP, otevři START.html v Chrome nebo Edge a najednou vyber bigfile.000 až bigfile.003.
+          3. Klikni na **Uložit vše do jedné složky** a zvol prázdnou složku mimo hru. Po dokončení přenes celou sadu do hry najednou. Nech angličtinu a zapni titulky.
+
+          Hra vyžaduje čtyři různé archivy. Nástroj každý vytvoří jen jednou. Menu a PDA závisí na české tabulce ve hře. Pokud prohlížeč nepodporuje výběr složky, lze soubory uložit jednotlivě.
+
+          Fanouškovská beta pro podporovanou PC verzi. Otestováno na modelových datech. Úplný průchod hrou zatím nebyl ověřen.
+          END
+          gh release create v0.1.2-beta YMFARIA-TRU-CZ-0.1.2-beta.zip --target "$GITHUB_SHA" --prerelease --title "Tomb Raider Underworld · Čeština 0.1.2 beta" --notes-file notes.md
