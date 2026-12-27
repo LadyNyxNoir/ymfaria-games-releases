@@ -10,13 +10,13 @@ Otevři **START.html** a vyber původní anglický soubor `DiscContentPC\Localiz
 
 ## Tomb Raider Underworld
 
-**[⬇ Stáhnout češtinu pro Tomb Raider Underworld (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/v0.1.1-beta/YMFARIA-TRU-CZ-0.1.1-beta.zip)**
+**[⬇ Stáhnout češtinu pro Tomb Raider Underworld (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/v0.1.2-beta/YMFARIA-TRU-CZ-0.1.2-beta.zip)**
 
-Začni souborem **START.txt**. Připrav si archivy `bigfile.000` až `bigfile.003`. Balíček upravuje titulky a rekapitulaci. Menu a PDA vyžadují českou tabulku ve hře.
+Otevři jediný soubor **START.html**, vyber původní anglické archivy `bigfile.000` až `bigfile.003` najednou a klikni na **Uložit vše do jedné složky**. Zvol prázdnou složku mimo hru. Po dokončení přenes celou sadu do hry najednou. Balíček upravuje titulky a rekapitulaci. Menu a PDA vyžadují českou tabulku ve hře.
 
 ---
 
-**0.1.1 beta** · Každá hra má vlastní balíček. Nástroje mají nový fialový, černý a stříbrný vzhled. Obsah překladů se nezměnil.
+**Underworld 0.1.2 beta · MK9 0.1.1 beta** · Každá hra má svůj balíček.
 
 Neoficiální fanouškovské úpravy pro podporované PC verze. Použij aktuální Chrome nebo Edge. Ponech angličtinu a zapni titulky. Kompletní průchod hrami zatím nebyl ověřen.
 
