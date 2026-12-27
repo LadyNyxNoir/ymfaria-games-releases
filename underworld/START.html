@@ -1,0 +1,275 @@
+<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'"><title>YMFARIA Games • Tomb Raider Underworld</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -18%,#462071,transparent 65%),#070609;color:#dfdee8;font:17px/1.6 system-ui,sans-serif}
+main{width:min(730px,92%);margin:auto;padding:7vh 0}
+small{font:600 13px Cinzel,Georgia,serif;color:#ccadff;letter-spacing:.18em}
+small:before{content:"◆";margin-right:1em;color:#bb91ff}
+h1{font:normal clamp(32px,5vw,50px)/1.12 Cinzel,Georgia,serif;color:#e5e5ee;margin:18px 0 25px;letter-spacing:-.02em}
+article,section{padding:clamp(18px,4vw,36px);background:linear-gradient(130deg,#191323,#0b0a0e);border:1px solid #827590;border-top:2px solid #b38ae9;box-shadow:0 20px 70px #0009;border-radius:14px}
+b,code{color:#e2e1ed}code{overflow-wrap:anywhere}
+p,li,footer{color:#c7c6d2}footer{margin-top:22px;font-size:14px}li{margin-bottom:10px}
+article label,a,input::file-selector-button{display:inline-block;background:linear-gradient(110deg,#59218d,#7435b3);color:#f2effa;font:600 16px system-ui;border:1px solid #b78aeb;border-radius:8px;padding:12px 17px;text-decoration:none;cursor:pointer;margin:4px 0}
+input{max-width:100%;color:#dbdae3}article input{position:absolute;width:1px;height:1px;opacity:0}
+article label:hover,a:hover,input::file-selector-button:hover{filter:brightness(1.2)}
+label:focus-within,a:focus-visible{outline:2px solid #dedbe8;outline-offset:3px}
+#diag{background:#24212e;border-color:#92889e;color:#eeedf6}
+#links a{display:block}#msg,#guide{white-space:pre-line;margin:16px 0;color:#dcc8ff}
+progress{width:100%;accent-color:#b286ff}summary{cursor:pointer;color:#d4cbeb}
+[hidden]{display:none!important}
+button{background:linear-gradient(110deg,#59218d,#7435b3);border:1px solid #b78aeb;color:#f2effa;padding:14px 18px;font:600 16px system-ui;border-radius:8px;cursor:pointer}button:disabled,article:has(input:disabled) label{opacity:.55;cursor:wait}button:hover{filter:brightness(1.15)}summary{margin-top:16px}#msg:empty{display:none}#links{margin-top:12px}#links a{margin:8px 0}
+</style>
+<main><small>YMFARIA GAMES　 /　 PC　 •　 0.1.2 BETA</small>
+<h1>Tomb Raider: Underworld</h1>
+<p>České titulky, doplňující repliky a rekapitulace v jednom kroku. Menu a PDA se přidají, pokud hra obsahuje českou tabulku.</p>
+<article>
+<b>Vyber původní archivy hry</b>
+<p>Vypni hru a zálohuj všechny čtyři soubory mimo hru. V okně výběru označ <code>bigfile.000</code> až <code>bigfile.003</code> najednou. Použij původní anglickou verzi.</p>
+<label>Vybrat soubory hry<input type="file" id="pick" multiple></label>
+<progress id="bar" max="1" value="0" hidden></progress>
+<div id="msg" role="status" aria-live="polite"></div>
+<button id="save" hidden>Uložit vše do jedné složky</button>
+<div id="guide" role="status"></div>
+<details id="manual" hidden><summary>Uložit soubory jednotlivě</summary><div id="links"></div></details>
+</article>
+<details open><summary>Jak češtinu nainstalovat</summary>
+<ol><li>Připrav si prázdnou složku mimo hru s alespoň 8 GB volného místa pro výsledek. Zálohu uchovej zvlášť.</li>
+<li>Ulož celou sadu. Po dokončení zkopíruj všechny čtyři nové soubory najednou do složky hry. Zachovej přesné názvy bez přípony (1). Soubor patch.000 neměň.</li>
+<li>Nech angličtinu a zapni titulky. Pro návrat vypni hru a vrať všechny čtyři originály ze zálohy.</li></ol></details>
+<footer>Neoficiální čeština pro podporovanou PC verzi. Nástroj pracuje offline v Chrome nebo Edge. Originály sám nepřepisuje. Dabing se nemění.</footer></main>
+<script>
+const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),v=>v.toString(16).padStart(2,'0')).join('')
+
+const $=s=>document.getElementById(s),pick=$('pick'),msg=$('msg'),guide=$('guide'),links=$('links'),bar=$('bar')
+const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[„“”]/g,'"').replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/\u00a0/g,' ')
+function scan(a,base,len,r,edits){
+ const d=new DataView(a.buffer,a.byteOffset,a.length)
+ for(let i=4;i<len;i++){
+ if(a[i]<48||a[i]>57||a[i+1]!==13&&(a[i]!==49||a[i+2]!==13))continue
+ let p=i
+ let n=d.getUint32(p-4,true)
+ if(n<4||n>16384||p+n>a.length||p+n<=i||a[p+n-1]!==13)continue
+ let t;try{t=dec.decode(a.subarray(p,p+n))}catch{continue}
+ if(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(t))continue
+ let v=t.slice(0,-1).split('\r')
+ if(v.length%2)continue
+ let ids=v.filter((_,k)=>!(k%2))
+ if(!ids.every(x=>/^(?:[0-9]|1[0-5])$/.test(x))||new Set(ids).size!==ids.length)continue
+ let e=ids.indexOf('0')*2+1,c=ids.indexOf('10')*2+1
+ if(e<0||!v[e].trim())continue
+ let pos=base+p
+ if(edits.length&&pos<edits.at(-1).pos+edits.at(-1).bytes.length)continue
+ if(c<0||!v[c].trim()){
+ if(r.missing.length<1500)r.missing.push([pos,v[e],ids])
+ continue}
+ let cz=plain(v[c]),en=v[e]
+ if(cz===en)continue
+ v[e]=cz;v[c]=en
+ let gap=n-enc.encode(v.join('\r')+'\r').length
+ if(gap<0){v[e]=t.slice(0,-1).split('\r')[c];gap=0}
+ v[c]+=' '.repeat(gap)
+ let bytes=enc.encode(v.join('\r')+'\r')
+ if(bytes.length!==n||dec.decode(bytes).split('\r')[e]!==v[e])throw Error('Nesouhlasí velikost titulku.')
+ edits.push({pos,bytes});if(r.examples.length<5)r.examples.push([pos,en,v[e]])
+ i=p+n-1
+ }}
+const menu=(()=>{
+const read=async(f,p,n)=>new Uint8Array(await f.slice(p,p+n).arrayBuffer())
+const u32=(a,i)=>new DataView(a.buffer,a.byteOffset,a.byteLength).getUint32(i,true)
+const put=(a,i,v)=>new DataView(a.buffer).setUint32(i,v,true)
+const dec=new TextDecoder('utf-8',{fatal:true}),enc=new TextEncoder()
+function strings(b){
+ if(b.length<8||u32(b,0)!==0)return null
+ let n=u32(b,4),p=8+n*4
+ if(n<1000||n>15000||p>b.length)return null
+ let vals=[]
+ for(let i=0;i<n;i++){let x=u32(b,8+i*4);if(!x){vals.push(null);continue}
+ if(x<p||x>=b.length)return null
+ let y=b.indexOf(0,x);if(y<0)return null
+ vals.push(dec.decode(b.subarray(x,y)))}
+ return vals
+}
+let cs
+function make(en){
+ const tags=t=>(t.match(/%(?:\d+\$)?[-+0-9.]*[a-zA-Z]|[\u1800-\u182f]/g)||[]).sort().join(',')
+ let changed=0
+ let ts=en.map((v,i)=>{
+ if(v===null||!v.trim()||!cs[i]||tags(cs[i])!==tags(v))return v
+ let t=cs[i].normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ if(t!==v)changed++;return t})
+ let n=8+4*ts.length,ptr=new Map(),parts=[]
+ for(let t of [...new Set(ts)].filter(x=>x!==null).sort((a,b)=>b.length-a.length)){
+ if(ptr.has(t))continue
+ let buf=enc.encode(t+'\0');ptr.set(t,n)
+ for(let j=1;j<=Math.min(t.length,80);j++){let suffix=t.slice(-j);if(!ptr.has(suffix))ptr.set(suffix,n+buf.length-1-enc.encode(suffix).length)}
+ parts.push(buf);n+=buf.length}
+ let out=new Uint8Array(n);put(out,4,ts.length)
+ ts.forEach((v,i)=>{if(v!==null)put(out,8+4*i,ptr.get(v))})
+ let p=8+4*ts.length;for(let part of parts){out.set(part,p);p+=part.length}
+ if(JSON.stringify(strings(out))!==JSON.stringify(ts))throw Error('Kontrola české tabulky selhala.')
+ return {out,changed}
+}
+async function run(fs,r){
+ cs=null;if(fs.some((f,i)=>f.size!==[2145345536, 2139930624, 2146330624, 857427968][i]))throw Error('Jiná velikost archivů.');let f=fs[0],h=await read(f,0,4096);r.header=Array.from(h.slice(0,128))
+ let n=r.count=u32(h,0)
+ if(n<6||n>500000||4+n*20>f.size)throw Error('Odlišný formát hlavního archivu.')
+ let idx=await read(f,0,4+n*20),rows=[]
+ for(let i=0;i<n;i++){
+ let p=4+n*4+i*16,hash=u32(idx,4+i*4),size=u32(idx,p),off=u32(idx,p+4)*2048,mask=u32(idx,p+8)
+ rows.push({i,hash,size,off,mask})}
+ let hits=r.entries=rows.filter(x=>x.hash===0x7cd333d3)
+ if(!hits.length){r.index=Array.from(idx.subarray(0,2048));throw Error('Archiv má jiné značení jazyků.')}
+ let candidates=[],seen=new Set()
+ for(let e of hits){
+ if(e.size<20000||e.size>500000)continue
+ for(let k=0;k<4;k++){
+ let file=fs[k],offsets=new Set([e.off-fs.slice(0,k).reduce((s,x)=>s+x.size,0)])
+ for(let stride of [2147483648,0x7ff00000,0x7fffe800,0x7ffff800,0x7ff80000,0x7fff0000,0x7fe00000,0x7f000000])offsets.add(e.off-stride*k)
+ for(let p of offsets){
+ if(p<0||p+e.size>file.size||p%2048||(!k&&p<idx.length))continue
+ let b=await read(file,p,e.size)
+ if(u32(b,4)<1000||u32(b,4)>15000)continue
+ r.tables.push([e.i,k,p,u32(b,0),u32(b,4)])
+ let en;try{en=strings(b)}catch{continue}
+ if(en?.[125]==='NASTAVENÍ HRY'&&en[144]==='TITULKY'&&en[124]==='ZAHÁJIT NOVOU HRU')cs=en
+ if(!en||!(e.mask&1)||seen.has(k+':'+p))continue
+ seen.add(k+':'+p)
+ r.samples.push({k,p,id:e.i,menu:en.slice(120,146),count:en.length})
+ if(/new game/i.test(en[124]||'')&&/load/i.test(en[126]||'')&&/subtitles/i.test(en[144]||''))candidates.push({e,k,p,en})
+ }}}
+ if(candidates.length!==1)return null
+ let {e,k,p,en}=candidates[0],file=fs[k]
+ if(!cs)return null
+ if(en.length!==cs.length)throw Error('Verze se liší počtem textů.')
+ let {out,changed}=make(en);r.newSize=out.length;r.space=e.size;r.changed=changed
+ if(out.length>e.size||changed<900)throw Error('Texty vyžadují další úpravu velikosti nebo rozložení.')
+ let block=new Uint8Array(e.size);block.set(out)
+ if(strings(block)[125]!=='NASTAVENI HRY')throw Error('Kontrola menu selhala.')
+ return {k,pos:p,bytes:block}
+}
+return run})()
+const plan=[{"size": 2145345536, "examples": [[271919236, null, "f83d341ba12876bd53ef84f615512a73582d037ef930160f0a2bfaef89410903"]], "missing": [[1058232472, "617cb968c3af10986ced9c87f9e0dbf3d7d0e5b3ba258667204cc8c63f308932", ["0", "11", "2", "3", "7", "9"], "Ale jak to vse souvisi s Avalonem?     "], [1059077380, "af44f46f7ec2f74d082bb6cf7cad1dbda9dff318f673a634978f2bdbe0a4c661", ["2", "3", "7", "9", "4", "1", "0", "11"], "Dej ruce na hlavu a pomalu se otoc.                 "], [1062183528, "ad5a711e82823475fce8acf8b6bbe7e5b5b769eea06f0665768229d2c34f1af6", ["11", "0", "4", "1", "2", "3", "7", "9"], "Pozdravuje te Amanda Evertova. "], [1066922136, "617cb968c3af10986ced9c87f9e0dbf3d7d0e5b3ba258667204cc8c63f308932", ["0", "11", "2", "3", "7", "9"], "Ale jak to vse souvisi s Avalonem?     "], [1067767332, "af44f46f7ec2f74d082bb6cf7cad1dbda9dff318f673a634978f2bdbe0a4c661", ["2", "3", "7", "9", "4", "1", "0", "11"], "Dej ruce na hlavu a pomalu se otoc.                 "], [1070873480, "ad5a711e82823475fce8acf8b6bbe7e5b5b769eea06f0665768229d2c34f1af6", ["11", "0", "4", "1", "2", "3", "7", "9"], "Pozdravuje te Amanda Evertova. "], [1075632280, "617cb968c3af10986ced9c87f9e0dbf3d7d0e5b3ba258667204cc8c63f308932", ["0", "11", "2", "3", "7", "9"], "Ale jak to vse souvisi s Avalonem?     "], [1076477476, "af44f46f7ec2f74d082bb6cf7cad1dbda9dff318f673a634978f2bdbe0a4c661", ["2", "3", "7", "9", "4", "1", "0", "11"], "Dej ruce na hlavu a pomalu se otoc.                 "], [1079583624, "ad5a711e82823475fce8acf8b6bbe7e5b5b769eea06f0665768229d2c34f1af6", ["11", "0", "4", "1", "2", "3", "7", "9"], "Pozdravuje te Amanda Evertova. "], [1084321944, "617cb968c3af10986ced9c87f9e0dbf3d7d0e5b3ba258667204cc8c63f308932", ["0", "11", "2", "3", "7", "9"], "Ale jak to vse souvisi s Avalonem?     "], [1085167140, "af44f46f7ec2f74d082bb6cf7cad1dbda9dff318f673a634978f2bdbe0a4c661", ["2", "3", "7", "9", "4", "1", "0", "11"], "Dej ruce na hlavu a pomalu se otoc.                 "], [1088273288, "ad5a711e82823475fce8acf8b6bbe7e5b5b769eea06f0665768229d2c34f1af6", ["11", "0", "4", "1", "2", "3", "7", "9"], "Pozdravuje te Amanda Evertova. "], [1093005464, "617cb968c3af10986ced9c87f9e0dbf3d7d0e5b3ba258667204cc8c63f308932", ["0", "11", "2", "3", "7", "9"], "Ale jak to vse souvisi s Avalonem?     "], [1093850660, "af44f46f7ec2f74d082bb6cf7cad1dbda9dff318f673a634978f2bdbe0a4c661", ["2", "3", "7", "9", "4", "1", "0", "11"], "Dej ruce na hlavu a pomalu se otoc.                 "], [1096956808, "ad5a711e82823475fce8acf8b6bbe7e5b5b769eea06f0665768229d2c34f1af6", ["11", "0", "4", "1", "2", "3", "7", "9"], "Pozdravuje te Amanda Evertova. "], [1100280872, "8a2b9e167947db4d5ac6a467cb9dd91b9b2563e910e0b2b04de900d138248119", ["0", "11", "3", "7", "9", "4"], "Co tu proboha delas tak hluboko v Niflheimu? "], [1101013512, "93cbcaa7c1754ed77084e43324447ae6ce436948db41477d24d14f2a8fd92feb", ["0", "7", "9"], "Thor potreboval zelezne rukavice, "], [1101185236, "7dab700362cda6844c01c0c1aa8ee9d5590747649a755b60202390baec3201e8", ["7", "1", "9", "11", "0"], "aby ovladl mocne kladivo Mjolnir...  "], [1102930984, "8a2b9e167947db4d5ac6a467cb9dd91b9b2563e910e0b2b04de900d138248119", ["0", "11", "3", "7", "9", "4"], "Co tu proboha delas tak hluboko v Niflheimu? "], [1103663624, "93cbcaa7c1754ed77084e43324447ae6ce436948db41477d24d14f2a8fd92feb", ["0", "7", "9"], "Thor potreboval zelezne rukavice, "], [1103835348, "7dab700362cda6844c01c0c1aa8ee9d5590747649a755b60202390baec3201e8", ["7", "1", "9", "11", "0"], "aby ovladl mocne kladivo Mjolnir...  "], [1105597480, "8a2b9e167947db4d5ac6a467cb9dd91b9b2563e910e0b2b04de900d138248119", ["0", "11", "3", "7", "9", "4"], "Co tu proboha delas tak hluboko v Niflheimu? "], [1106330120, "93cbcaa7c1754ed77084e43324447ae6ce436948db41477d24d14f2a8fd92feb", ["0", "7", "9"], "Thor potreboval zelezne rukavice, "], [1106501844, "7dab700362cda6844c01c0c1aa8ee9d5590747649a755b60202390baec3201e8", ["7", "1", "9", "11", "0"], "aby ovladl mocne kladivo Mjolnir...  "], [1108263976, "8a2b9e167947db4d5ac6a467cb9dd91b9b2563e910e0b2b04de900d138248119", ["0", "11", "3", "7", "9", "4"], "Co tu proboha delas tak hluboko v Niflheimu? "], [1108996616, "93cbcaa7c1754ed77084e43324447ae6ce436948db41477d24d14f2a8fd92feb", ["0", "7", "9"], "Thor potreboval zelezne rukavice, "], [1109168340, "7dab700362cda6844c01c0c1aa8ee9d5590747649a755b60202390baec3201e8", ["7", "1", "9", "11", "0"], "aby ovladl mocne kladivo Mjolnir...  "], [1110930472, "8a2b9e167947db4d5ac6a467cb9dd91b9b2563e910e0b2b04de900d138248119", ["0", "11", "3", "7", "9", "4"], "Co tu proboha delas tak hluboko v Niflheimu? "], [1111663112, "93cbcaa7c1754ed77084e43324447ae6ce436948db41477d24d14f2a8fd92feb", ["0", "7", "9"], "Thor potreboval zelezne rukavice, "], [1111834836, "7dab700362cda6844c01c0c1aa8ee9d5590747649a755b60202390baec3201e8", ["7", "1", "9", "11", "0"], "aby ovladl mocne kladivo Mjolnir...  "]]}, {"size": 2139930624, "examples": [[332667412, null, "a7256a4297ef7fd94dfab8891800f6a9c77689949910fcb747c9e62cbd41871d"]], "missing": [[22699600, "2d5e8b40a728cdea272c2e372deb61ef6cc2f7e0a747bdf45a68acf8939969cd", ["0", "11", "1", "2", "3", "7", "9", "4"], "Ne..."], [26818128, "2d5e8b40a728cdea272c2e372deb61ef6cc2f7e0a747bdf45a68acf8939969cd", ["0", "11", "1", "2", "3", "7", "9", "4"], "Ne..."], [30953040, "2d5e8b40a728cdea272c2e372deb61ef6cc2f7e0a747bdf45a68acf8939969cd", ["0", "11", "1", "2", "3", "7", "9", "4"], "Ne..."], [35096144, "2d5e8b40a728cdea272c2e372deb61ef6cc2f7e0a747bdf45a68acf8939969cd", ["0", "11", "1", "2", "3", "7", "9", "4"], "Ne..."], [39237200, "2d5e8b40a728cdea272c2e372deb61ef6cc2f7e0a747bdf45a68acf8939969cd", ["0", "11", "1", "2", "3", "7", "9", "4"], "Ne..."]]}, {"size": 2146330624, "examples": [[316314856, null, "e384e63f892b0e93590aa861821d510050ddc85b31bca29257a694d8c86419a1"]], "missing": [[516772436, "5a215f89a1f50796a439d10b27f76cc4ff319298e89c57f2c0127c68b26a2dcc", ["0", "11", "2", "3", "9", "4"], "ktery lezi na dne oceanu             "], [516989292, "ee93ed259de6811dc72a3ec65abc9a978c11fc4226dfd73bdcdff665aea1276f", ["0", "11", "1", "2", "3", "7", "9"], "a obtaci cely svet.      "], [520329812, "5a215f89a1f50796a439d10b27f76cc4ff319298e89c57f2c0127c68b26a2dcc", ["0", "11", "2", "3", "9", "4"], "ktery lezi na dne oceanu             "], [520546668, "ee93ed259de6811dc72a3ec65abc9a978c11fc4226dfd73bdcdff665aea1276f", ["0", "11", "1", "2", "3", "7", "9"], "a obtaci cely svet.      "], [523897428, "5a215f89a1f50796a439d10b27f76cc4ff319298e89c57f2c0127c68b26a2dcc", ["0", "11", "2", "3", "9", "4"], "ktery lezi na dne oceanu             "], [524114284, "ee93ed259de6811dc72a3ec65abc9a978c11fc4226dfd73bdcdff665aea1276f", ["0", "11", "1", "2", "3", "7", "9"], "a obtaci cely svet.      "], [527467092, "5a215f89a1f50796a439d10b27f76cc4ff319298e89c57f2c0127c68b26a2dcc", ["0", "11", "2", "3", "9", "4"], "ktery lezi na dne oceanu             "], [527683948, "ee93ed259de6811dc72a3ec65abc9a978c11fc4226dfd73bdcdff665aea1276f", ["0", "11", "1", "2", "3", "7", "9"], "a obtaci cely svet.      "], [531034708, "5a215f89a1f50796a439d10b27f76cc4ff319298e89c57f2c0127c68b26a2dcc", ["0", "11", "2", "3", "9", "4"], "ktery lezi na dne oceanu             "], [531251564, "ee93ed259de6811dc72a3ec65abc9a978c11fc4226dfd73bdcdff665aea1276f", ["0", "11", "1", "2", "3", "7", "9"], "a obtaci cely svet.      "], [1033368100, "5eb5d9c2da1e73b5dcac509ef76d5fbc85008bac253da6b87cf8193a7d7d0cd0", ["0", "11"], "\"Misto strachu.\"    "], [1033670848, "77ade8463933c6cc14a77fa9b8be00f68aef321229f86d6387f0c383654078de", ["0", "11", "7", "9", "4"], "Urcite je to Xibalba.   "], [1033837256, "44817912bb6e840967c3e27279b89cd86736cec3759384343795519a33ac91db", ["0", "11", "9"], "Mayska rise mrtvych.       "], [1035772452, "5eb5d9c2da1e73b5dcac509ef76d5fbc85008bac253da6b87cf8193a7d7d0cd0", ["0", "11"], "\"Misto strachu.\"    "], [1036075200, "77ade8463933c6cc14a77fa9b8be00f68aef321229f86d6387f0c383654078de", ["0", "11", "7", "9", "4"], "Urcite je to Xibalba.   "], [1036241608, "44817912bb6e840967c3e27279b89cd86736cec3759384343795519a33ac91db", ["0", "11", "9"], "Mayska rise mrtvych.       "], [1038211620, "5eb5d9c2da1e73b5dcac509ef76d5fbc85008bac253da6b87cf8193a7d7d0cd0", ["0", "11"], "\"Misto strachu.\"    "], [1038514368, "77ade8463933c6cc14a77fa9b8be00f68aef321229f86d6387f0c383654078de", ["0", "11", "7", "9", "4"], "Urcite je to Xibalba.   "], [1038680776, "44817912bb6e840967c3e27279b89cd86736cec3759384343795519a33ac91db", ["0", "11", "9"], "Mayska rise mrtvych.       "], [1040650788, "5eb5d9c2da1e73b5dcac509ef76d5fbc85008bac253da6b87cf8193a7d7d0cd0", ["0", "11"], "\"Misto strachu.\"    "], [1040953536, "77ade8463933c6cc14a77fa9b8be00f68aef321229f86d6387f0c383654078de", ["0", "11", "7", "9", "4"], "Urcite je to Xibalba.   "], [1041119944, "44817912bb6e840967c3e27279b89cd86736cec3759384343795519a33ac91db", ["0", "11", "9"], "Mayska rise mrtvych.       "], [1043089956, "5eb5d9c2da1e73b5dcac509ef76d5fbc85008bac253da6b87cf8193a7d7d0cd0", ["0", "11"], "\"Misto strachu.\"    "], [1043392704, "77ade8463933c6cc14a77fa9b8be00f68aef321229f86d6387f0c383654078de", ["0", "11", "7", "9", "4"], "Urcite je to Xibalba.   "], [1043559112, "44817912bb6e840967c3e27279b89cd86736cec3759384343795519a33ac91db", ["0", "11", "9"], "Mayska rise mrtvych.       "], [1213668580, "d433e8bdfccc823cad83138d50b8a0510103938c1df412f043dbaded1ec27548", ["1", "3", "7", "11", "9", "0"], "A hlavne klic k Helheimu, at uz je kdekoli.            "], [1220818148, "d433e8bdfccc823cad83138d50b8a0510103938c1df412f043dbaded1ec27548", ["1", "3", "7", "11", "9", "0"], "A hlavne klic k Helheimu, at uz je kdekoli.            "], [1228066020, "d433e8bdfccc823cad83138d50b8a0510103938c1df412f043dbaded1ec27548", ["1", "3", "7", "11", "9", "0"], "A hlavne klic k Helheimu, at uz je kdekoli.            "], [1235276740, "d433e8bdfccc823cad83138d50b8a0510103938c1df412f043dbaded1ec27548", ["1", "3", "7", "11", "9", "0"], "A hlavne klic k Helheimu, at uz je kdekoli.            "], [1242524612, "d433e8bdfccc823cad83138d50b8a0510103938c1df412f043dbaded1ec27548", ["1", "3", "7", "11", "9", "0"], "A hlavne klic k Helheimu, at uz je kdekoli.            "], [2001003696, "e4b1ef2eca02610b7fa9aabe56e9c28aa59a26ca28493df2fe4f2a7b062e030c", ["0", "11", "1", "2", "3", "7", "9", "4"], "Laro!"], [2027846780, "32e3f451d9ddd3c99360303d225d5b4595929b288171d583501091b66557741d", ["0", "11", "1", "7", "2", "3", "9", "4"], "Sbohem, mami.   "], [2028050332, "1fa105badc66a9e6be18ddca3c3d2efd74b9a844a986da51ce2d4bd90c725f76", ["0", "11", "2", "3", "1", "7", "9", "4"], "Spi v pokoji. "], [2037849212, "32e3f451d9ddd3c99360303d225d5b4595929b288171d583501091b66557741d", ["0", "11", "1", "7", "2", "3", "9", "4"], "Sbohem, mami.   "], [2038053052, "1fa105badc66a9e6be18ddca3c3d2efd74b9a844a986da51ce2d4bd90c725f76", ["0", "11", "2", "3", "1", "7", "9", "4"], "Spi v pokoji. "], [2047884412, "32e3f451d9ddd3c99360303d225d5b4595929b288171d583501091b66557741d", ["0", "11", "1", "7", "2", "3", "9", "4"], "Sbohem, mami.   "], [2048088252, "1fa105badc66a9e6be18ddca3c3d2efd74b9a844a986da51ce2d4bd90c725f76", ["0", "11", "2", "3", "1", "7", "9", "4"], "Spi v pokoji. "], [2057899420, "32e3f451d9ddd3c99360303d225d5b4595929b288171d583501091b66557741d", ["0", "11", "1", "7", "2", "3", "9", "4"], "Sbohem, mami.   "], [2058102972, "1fa105badc66a9e6be18ddca3c3d2efd74b9a844a986da51ce2d4bd90c725f76", ["0", "11", "2", "3", "1", "7", "9", "4"], "Spi v pokoji. "], [2067915900, "32e3f451d9ddd3c99360303d225d5b4595929b288171d583501091b66557741d", ["0", "11", "1", "7", "2", "3", "9", "4"], "Sbohem, mami.   "], [2068119740, "1fa105badc66a9e6be18ddca3c3d2efd74b9a844a986da51ce2d4bd90c725f76", ["0", "11", "2", "3", "1", "7", "9", "4"], "Spi v pokoji. "]]}, {"size": 857427968, "examples": [[5942436, null, "bfa95da818b6e842456476138d9cb5f67e93fefe4dadf2cccebac18525d7456f"]], "missing": [[342856280, "20088985b3292233a759d86769cc3a1d394f853b0b4b3341f0748c169a1a7cae", ["7", "4", "9", "0", "11", "1", "2", "3"], "Ne, ne, ne..."], [343375212, "ec116a0b4b455c9aee1c55548a1bda69e6c79216d841e61b733a35a7ca6691c7", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva."], [343822472, "fadd017c3835eae31e47bdee076dd3fc27b312ead76cc5f168e9ddf86474c09e", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva. Zemrela uz pred mnoha lety.     "], [368382552, "20088985b3292233a759d86769cc3a1d394f853b0b4b3341f0748c169a1a7cae", ["7", "4", "9", "0", "11", "1", "2", "3"], "Ne, ne, ne..."], [368901484, "ec116a0b4b455c9aee1c55548a1bda69e6c79216d841e61b733a35a7ca6691c7", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva."], [369348744, "fadd017c3835eae31e47bdee076dd3fc27b312ead76cc5f168e9ddf86474c09e", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva. Zemrela uz pred mnoha lety.     "], [393908824, "20088985b3292233a759d86769cc3a1d394f853b0b4b3341f0748c169a1a7cae", ["7", "4", "9", "0", "11", "1", "2", "3"], "Ne, ne, ne..."], [394427756, "ec116a0b4b455c9aee1c55548a1bda69e6c79216d841e61b733a35a7ca6691c7", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva."], [394875016, "fadd017c3835eae31e47bdee076dd3fc27b312ead76cc5f168e9ddf86474c09e", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva. Zemrela uz pred mnoha lety.     "], [419435096, "20088985b3292233a759d86769cc3a1d394f853b0b4b3341f0748c169a1a7cae", ["7", "4", "9", "0", "11", "1", "2", "3"], "Ne, ne, ne..."], [419954028, "ec116a0b4b455c9aee1c55548a1bda69e6c79216d841e61b733a35a7ca6691c7", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva."], [420401288, "fadd017c3835eae31e47bdee076dd3fc27b312ead76cc5f168e9ddf86474c09e", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva. Zemrela uz pred mnoha lety.     "], [444961368, "20088985b3292233a759d86769cc3a1d394f853b0b4b3341f0748c169a1a7cae", ["7", "4", "9", "0", "11", "1", "2", "3"], "Ne, ne, ne..."], [445480300, "ec116a0b4b455c9aee1c55548a1bda69e6c79216d841e61b733a35a7ca6691c7", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva."], [445927560, "fadd017c3835eae31e47bdee076dd3fc27b312ead76cc5f168e9ddf86474c09e", ["9", "7", "4", "0", "11", "1", "2", "3"], "Ma matka je mrtva. Zemrela uz pred mnoha lety.     "]]}]
+async function block(f,pos){
+ const buf=await f.slice(pos-4,pos+16384).arrayBuffer(),n=new DataView(buf).getUint32(0,true)
+ if(n<4||n>16384||buf.byteLength<n+4)throw Error('Odlišný formát '+f.name)
+ const t=dec.decode(new Uint8Array(buf,4,n)),v=t.split('\r')
+ if(v.pop()!==''||v.length%2)throw Error('Chybné oddělovače.')
+ const ids=v.filter((_,k)=>k%2===0),i=ids.indexOf('0')*2+1
+ if(i<0)throw Error('Jiná jazyková tabulka.')
+ return {v,i,n,ids}
+}
+async function extra(f,z,r,edits){
+ if(f.size!==z.size)throw Error('Odlišná velikost '+f.name)
+ const [p,en,cz]=z.examples[0],test=edits[0]
+ if(test.pos!==p||await sha(r.examples[0][2])!==cz)throw Error('Nesouhlasí překlad titulků v '+f.name)
+ for(const [pos,old,ids,next] of z.missing){
+ let b=await block(f,pos)
+ if(b.ids.join()!=ids.join()||await sha(b.v[b.i])!==old)throw Error('Text v '+f.name+' nesouhlasí. Možná už máš doplněk.')
+ b.v[b.i]=next
+ let bytes=enc.encode(b.v.join('\r')+'\r')
+ if(bytes.length!==b.n)throw Error('Velikost nesouhlasí.')
+ edits.push({pos,bytes})
+ }
+ edits.sort((a,b)=>a.pos-b.pos)
+}
+const dst="Laro moje, kdyz nechces, nikdy ti nemusi byt zima.\\(6)Ne, zpatky!\\(6.9)Co se deje, mami?\\(7.8)Proboha, co je to?\\(9.9)Boze, ne!\\(14.3)Mami?\\(16.1)Mami!\\(18.1)Laro Croft, seznam se s Jacqueline Natlou.\\(20.8)Tys to byla? Byla jsi kralovnou Atlantidy.\\(24.1)Kdysi.\\(28.4)Nemuzu zemrit, ty hlupacko.\\(34.3)Myslim, ze ten kamen odemyka dvere.\\(36.5)Muze tam byt past.\\(37.9)Jsme v pasti!\\(40.8)Amando!\\(42.3)Mozna tam Amanda tehdy nezemrela.\\(45.5)Ty hlupacko! Vsechno jsi zkazila!\\(48.8)Okamzite mi to vysvetli, nebo prisaham, ze te na miste zastrelim!\\(54.5)Rikala jsem ti...\\(55.8)KDE... JE... MOJE... MATKA?!\\(59)AVALON! Neni mrtva!                                                 "
+async function bonus(f){
+const read=async(f,p,n)=>new TextDecoder().decode(await f.slice(p,p+n).arrayBuffer())
+const start=856778752,h='Version 1\r\nTextEntry\r\nline0\r\nlang_english 2008-08-25 10:59:38 "',p=start+h.length
+ const txt=await read(f,start,h.length+681+3)
+ if(txt===h+dst+'"\r\n')throw Error('Tahle kopie už má českou rekapitulaci.')
+ if(!txt.startsWith(h)||await sha(txt.slice(h.length,-3))!=="f6a8b8504f6599f4ac50b376ef9586ef401824c5e0d87e71e471f8118aa9972e"||txt.slice(-3)!=='"\r\n')throw Error('Titulky neodpovídají výpisu. Nic nevyměňuj.')
+ const bytes=enc.encode(dst)
+ if(bytes.length!==681)throw Error('Nesouhlasí délka rekapitulace.')
+ return {pos:p,bytes}
+}
+
+function validate(fs){
+ if(fs.length!==4||fs.some((f,i)=>f.name.toLowerCase()!=='bigfile.00'+i||f.size!==plan[i].size))throw Error('Vyber všechny čtyři původní archivy. Zkontroluj názvy a velikosti souborů.')
+}
+async function compose(f,edits){
+ edits.sort((a,b)=>a.pos-b.pos)
+ let parts=[],last=0
+ for(let {pos,bytes} of edits){if(pos<last||pos+bytes.length>f.size)throw Error('Překryv dat.');parts.push(f.slice(last,pos),bytes);last=pos+bytes.length}
+ parts.push(f.slice(last))
+ let blob=new Blob(parts,{type:'application/octet-stream'})
+ if(blob.size!==f.size)throw Error('Nesouhlasí velikost kopie.')
+ for(let {pos,bytes} of [edits[0],edits.at(-1)]){
+ let check=new Uint8Array(await blob.slice(pos,pos+bytes.length).arrayBuffer())
+ if(check.length!==bytes.length||check.some((x,k)=>x!==bytes[k]))throw Error('Kontrola čtení selhala.')}
+ return blob
+}
+async function prepare(fs,progress){
+ validate(fs)
+ const m=await menu(fs,{samples:[],tables:[]}),recap=await bonus(fs[3])
+ let ready=[],total=fs.reduce((s,f)=>s+f.size,0),done=0
+ for(let [i,f] of fs.entries()){
+ let r={examples:[],missing:[]},edits=[]
+ const step=8388608
+ for(let b=0;b<f.size;b+=step){
+ let start=Math.max(0,b-16384),end=Math.min(f.size,b+step)
+ let a=new Uint8Array(await f.slice(start,end+16384).arrayBuffer())
+ scan(a,start,end-start,r,edits);done+=end-b;progress(done/total)
+ 
+ }
+ const ref=[[2810, 271919236, "a1538c06cab921cf6a5f426b95ff32b3a99f7b8f6c9668f2e885790474fcb6f3"], [735, 332667412, "22a081380049976769bce32f28dd550b623b512e98c00ae1e6a54c11f77ba206"], [316, 316314856, "b685c73c958d2e0d61f3e5522184f48cc7b19252c5e8242df9b854973672c157"], [215, 5942436, "17c64e8bc02c0e2cd9d5439bbbacba36bf7b4f1008e6ee5bc66ce558a497a515"]][i]
+ if(edits.length!==ref[0]||r.examples[0][0]!==ref[1]||await sha(r.examples[0][1])!==ref[2])throw Error('Jiná verze nebo už upravené titulky.')
+ await extra(f,plan[i],r,edits)
+ if(m&&m.k===i)edits.push(m)
+ if(i===3)edits.push(recap)
+ ready.push({name:f.name,blob:await compose(f,edits)})
+ }
+ return {ready,menuChanged:!!m}
+}
+const save=$('save'),manual=$('manual')
+let files=[],urls=[]
+pick.onchange=async()=>{
+ const fs=[...pick.files].sort((a,b)=>a.name.localeCompare(b.name))
+ pick.value=''
+ if(!fs.length)return
+ pick.disabled=true
+ save.hidden=manual.hidden=true
+ files=[];links.replaceChildren()
+ urls.splice(0).forEach(u=>URL.revokeObjectURL(u))
+ msg.textContent='Kontroluji verzi hry…';guide.textContent=''
+ bar.hidden=false;bar.value=0
+ try{
+ const result=await prepare(fs,p=>{bar.value=p;msg.textContent='Připravuji češtinu · '+Math.floor(100*p)+' %'})
+ files=result.ready
+ for(const {blob,name} of files){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob);urls.push(a.href);a.download=name
+ a.textContent=name+' · '+blob.size.toLocaleString('cs-CZ')+' B';links.append(a)
+ }
+ msg.textContent='Čeština je připravená. '+(result.menuChanged?'Menu a PDA byly zahrnuty.':'České menu se nepodařilo ověřit, nabídka zůstala beze změny.')
+ save.hidden=typeof window.showDirectoryPicker!=='function'
+ manual.hidden=false;manual.open=save.hidden
+ guide.textContent=save.hidden?'Ulož všechny čtyři soubory do stejné prázdné složky a počkej na dokončení.':'Vyber prázdnou složku mimo hru.'
+ }catch(e){files=[];msg.textContent='Nic se nezměnilo. '+e.message}
+ finally{bar.hidden=true;pick.disabled=false}
+}
+async function writeAll(dir,items,notify){
+ for await(const entry of dir.keys())throw Error('Vyber prázdnou složku mimo hru. Existující soubory nepřepisuji.')
+ for(const [i,{name,blob}] of items.entries()){
+ notify(i+1)
+ const handle=await dir.getFileHandle(name,{create:true})
+ if((await handle.getFile()).size!==0)throw Error('Složka už obsahuje soubor '+name)
+ const writer=await handle.createWritable()
+ await blob.stream().pipeTo(writer)
+ if((await handle.getFile()).size!==blob.size)throw Error('Nesouhlasí velikost '+name)
+ }
+}
+save.onclick=async()=>{
+ if(files.length!==4)return
+ pick.disabled=save.disabled=true;manual.hidden=true
+ try{
+ const dir=await window.showDirectoryPicker({mode:'readwrite'})
+ await writeAll(dir,files,i=>guide.textContent='Ukládám soubor '+i+' ze 4. Nezavírej okno.')
+ guide.textContent='Hotovo. Všechny čtyři soubory jsou uložené. Zkopíruj je společně do hry podle návodu níže.'
+ }catch(e){guide.textContent='Sada není uložená celá. Do hry zatím nic nekopíruj. '+(e.name==='AbortError'?'Výběr byl zrušen.':e.message)+' Zkus prázdnou složku nebo ruční uložení.'}
+ finally{pick.disabled=save.disabled=false;manual.hidden=false}
+}
+
+</script></html>
