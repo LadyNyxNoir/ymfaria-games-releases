@@ -1,0 +1,100 @@
+name: YMFARIA Games 0.1.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/packages-011.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_REPO: LadyNyxNoir/ymfaria-games-releases
+    steps:
+      - name: Read verified beta source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GH_REPO/contents/YMFARIA.html?ref=v0.1.0-beta" --jq .content | base64 -d > YMFARIA.html
+      - name: Build and verify independent ZIPs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, hashlib, io, re, zipfile
+          html=Path("YMFARIA.html").read_bytes()
+          assert hashlib.sha256(html).hexdigest()=="5361772ce316fab47736a05a8c5b68e09602147e35dc5ce6a80e6a0a7c5dcfd9"
+          css="""<style>
+          *{box-sizing:border-box}
+          body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -18%,#462071,transparent 65%),#070609;color:#dfdee8;font:17px/1.6 system-ui,sans-serif}
+          main{width:min(730px,92%);margin:auto;padding:7vh 0}
+          small{font:600 13px Cinzel,Georgia,serif;color:#ccadff;letter-spacing:.18em}
+          small:before{content:"◆";margin-right:1em;color:#bb91ff}
+          h1{font:normal clamp(32px,5vw,50px)/1.12 Cinzel,Georgia,serif;color:#e5e5ee;margin:18px 0 25px;letter-spacing:-.02em}
+          article,section{padding:clamp(18px,4vw,36px);background:linear-gradient(130deg,#191323,#0b0a0e);border:1px solid #827590;border-top:2px solid #b38ae9;box-shadow:0 20px 70px #0009;border-radius:14px}
+          b,code{color:#e2e1ed}code{overflow-wrap:anywhere}
+          p,li,footer{color:#c7c6d2}footer{margin-top:22px;font-size:14px}li{margin-bottom:10px}
+          article label,a,input::file-selector-button{display:inline-block;background:linear-gradient(110deg,#59218d,#7435b3);color:#f2effa;font:600 16px system-ui;border:1px solid #b78aeb;border-radius:8px;padding:12px 17px;text-decoration:none;cursor:pointer;margin:4px 0}
+          input{max-width:100%;color:#dbdae3}article input{position:absolute;width:1px;height:1px;opacity:0}
+          article label:hover,a:hover,input::file-selector-button:hover{filter:brightness(1.2)}
+          label:focus-within,a:focus-visible{outline:2px solid #dedbe8;outline-offset:3px}
+          #diag{background:#24212e;border-color:#92889e;color:#eeedf6}
+          #links a{display:block}#msg,#guide{white-space:pre-line;margin:16px 0;color:#dcc8ff}
+          progress{width:100%;accent-color:#b286ff}summary{cursor:pointer;color:#d4cbeb}
+          [hidden]{display:none!important}
+          </style>"""
+          items=re.findall(rb'download="([^"]+)" href="data:application/zip;base64,([^"]+)"',html)
+          assert len(items)==2
+          for name,data in items:
+              game=name.decode().split("-")[1]
+              assert game in ("MK9","TRU")
+              target=Path(f"YMFARIA-{game}-CZ-0.1.1-beta.zip")
+              with zipfile.ZipFile(io.BytesIO(base64.b64decode(data))) as source,zipfile.ZipFile(target,"w") as out:
+                  for path in source.namelist():
+                      content=source.read(path).decode()
+                      if path.endswith(".html"):
+                          before=content.split("<script>")[1]
+                          content=re.sub(r"<style>.*?</style>","",content,flags=re.S).replace("<main>",css+"\n<main>")
+                          assert content.count("<style>")==1 and content.split("<script>")[1]==before
+                          if game=="TRU":
+                              content=content.replace("YMFARIA GAMES　 /　 UNDERWORLD","YMFARIA GAMES　 /　 UNDERWORLD　 /　 0.1.1 BETA")
+                      content=content.replace("0.1.0","0.1.1")
+                      out.writestr(zipfile.ZipInfo(path,(2026,12,27,0,0,0)),content,compress_type=zipfile.ZIP_STORED)
+              with zipfile.ZipFile(target) as z:
+                  assert z.testzip() is None
+                  assert len(z.namelist())==(2 if game=="MK9" else 5)
+              print(hashlib.sha256(target.read_bytes()).hexdigest(),target)
+          PY
+          sha256sum -c <<'HASH'
+          5abe49a632d480dd03394cccb952c85f193bbd8997c65588f5f85f6990c63efd  YMFARIA-MK9-CZ-0.1.1-beta.zip
+          b43df3291cf09084e14b032c9c803cd7252a970422b5f6bb28fadfaf3b306647  YMFARIA-TRU-CZ-0.1.1-beta.zip
+          HASH
+      - name: Publish Czech patches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'END'
+          ## 🟣 YMFARIA Games · Češtiny pro PC
+          
+          Stáhni si jen ZIP ke své hře. Rozbal ho mimo složku hry. Před instalací vypni hru a zálohuj původní soubory.
+          
+          ### Mortal Kombat Komplete Edition
+          
+          **[⬇ Stáhnout češtinu pro Mortal Kombat 9 (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/v0.1.1-beta/YMFARIA-MK9-CZ-0.1.1-beta.zip)**
+          
+          Otevři **START.html** a vyber původní anglický soubor `DiscContentPC\Localization\Coalesced.eng`. Čeština bez diakritiky zahrnuje menu, příběhové titulky a výzvy.
+          
+          ### Tomb Raider Underworld
+          
+          **[⬇ Stáhnout češtinu pro Tomb Raider Underworld (ZIP)](https://github.com/LadyNyxNoir/ymfaria-games-releases/releases/download/v0.1.1-beta/YMFARIA-TRU-CZ-0.1.1-beta.zip)**
+          
+          Začni souborem **START.txt**. Připrav si archivy `bigfile.000` až `bigfile.003`. Balíček upravuje titulky a rekapitulaci. Menu a PDA vyžadují českou tabulku ve hře.
+          
+          ---
+          
+          **0.1.1 beta** · Každá hra má vlastní balíček. Nástroje mají nový fialový, černý a stříbrný vzhled. Obsah překladů se nezměnil.
+          
+          Neoficiální fanouškovské úpravy pro podporované PC verze. Použij aktuální Chrome nebo Edge. Ponech angličtinu a zapni titulky. Kompletní průchod hrami zatím nebyl ověřen.
+          END
+          gh release create v0.1.1-beta YMFARIA-MK9-CZ-0.1.1-beta.zip YMFARIA-TRU-CZ-0.1.1-beta.zip --target "$GITHUB_SHA" --prerelease --title "YMFARIA Games 0.1.1 beta · Samostatné češtiny" --notes-file notes.md
